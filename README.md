@@ -154,7 +154,7 @@ src/main/java/com/toshif/shorturl/
 ├── hashing/      ConsistentHashRing       ring with virtual nodes
 │                 SnowflakeIdGenerator     64-bit time-ordered IDs
 │                 Base62                   ID <-> short code
-├── config/       app, shard, and Redis pool configuration
+├── config/       app settings, shard list, Snowflake node ID
 ├── dto/          request/response bodies
 └── exception/    404 handling for unknown codes
 loadtest/         wrk scripts and seeding script
