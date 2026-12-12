@@ -136,28 +136,31 @@ comfortably handles 100k+ ops/sec in memory and the app layer just proxies
 that. The write path additionally pays for JSON (de)serialization,
 validation, and Snowflake ID generation, so it runs lower.
 
-These numbers are specific to the machine they were run on — CPU cores,
-Docker Desktop's VM resource limits, and loopback vs. real network all
-matter. Re-run the commands below on your own hardware if you want your
-own numbers:
-
-```bash
-# 1. Bring the stack up
-docker compose up --build -d
-
-# 2. Write-path load test (POST /api/v1/shorten)
-wrk -t8 -c300 -d20s -s loadtest/shorten_workload.lua http://localhost:8080
-
-# 3. Seed some real codes, then hammer the read/redirect path
-./loadtest/seed.sh http://localhost:8080 2000
-wrk -t8 -c300 -d20s -s loadtest/redirect_workload.lua http://localhost:8080
-```
+These numbers are specific to the machine they were run on (CPU cores,
+Docker Desktop's VM limits, loopback vs. real network). Re-run the commands
+above on your own hardware to get your own numbers.
 
 A convenient way to get a number reproducibly is via the `load-test` job
 in `.github/workflows/ci.yml`, which builds the stack in CI, runs both
 scripts, and uploads the output as a build artifact.
 
 ## Project layout
+
+```
+src/main/java/com/toshif/shorturl/
+├── controller/   UrlShortenerController   REST endpoints (shorten, redirect)
+├── service/      UrlShortenerService      shorten/resolve logic
+│                 RedisShardRouter         routes each code to its Redis shard
+├── hashing/      ConsistentHashRing       ring with virtual nodes
+│                 SnowflakeIdGenerator     64-bit time-ordered IDs
+│                 Base62                   ID <-> short code
+├── config/       app, shard, and Redis pool configuration
+├── dto/          request/response bodies
+└── exception/    404 handling for unknown codes
+loadtest/         wrk scripts and seeding script
+nginx.conf        load balancer config
+docker-compose.yml  3 Redis shards + 2 app nodes + nginx
+```
 
 ## Possible extensions
 
